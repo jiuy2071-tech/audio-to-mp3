@@ -1,0 +1,13 @@
+# 统一跨平台换行：文本文件入库用 LF，检出按平台
+* text=auto
+
+# 批处理必须保持 CRLF（cmd 对 LF 的 bat 支持有坑）
+*.bat text eol=crlf
+
+# 其余代码/文档统一 LF
+*.js text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.ps1 text eol=lf
