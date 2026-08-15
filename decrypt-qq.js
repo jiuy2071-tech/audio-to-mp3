@@ -391,7 +391,7 @@ function cookieCandidates(opts) {
   if (opts && opts.cookiePath) list.push(opts.cookiePath);
   if (process.env.QQ_COOKIE_PATH) list.push(process.env.QQ_COOKIE_PATH);
   if (process.env.WORK_DIR) list.push(path.join(process.env.WORK_DIR, 'QQ音乐_登录cookie.txt'));
-  // 工具自身目录（默认 D:\music）
+  // 工具自身目录（默认 = 脚本所在目录）
   list.push(path.join(__dirname, 'QQ音乐_登录cookie.txt'));
   list.push(path.join(os.homedir(), 'Desktop', 'QQ音乐_登录cookie.txt'));
   return [...new Set(list.filter(Boolean))];
@@ -554,11 +554,12 @@ async function decryptQqMusic(inputPath, opts = {}) {
         : footer.filename + path.extname(inputPath) || '.mflac';
       const creds = loadQqMusicCredentials(opts);
       if (!creds) {
+        const cookiePath = cookieCandidates(opts)[0] || path.join(__dirname, 'QQ音乐_登录cookie.txt');
         return {
           ok: false,
           code: 'NEED_COOKIE',
           error: '这个文件是 QQ 音乐新版加密（musicex），需要 QQ 音乐登录凭据在线换取密钥。'
-            + '请把 QQ 音乐的登录 cookie 保存为 D:\\music\\QQ音乐_登录cookie.txt（内含 uin 与 psrf_qqmusic_key/qm_keyst），然后重试。',
+            + `请把 QQ 音乐的登录 cookie 保存为 ${cookiePath}（内含 uin 与 psrf_qqmusic_key/qm_keyst），然后重试。`,
         };
       }
       const resolved = await resolveMusicex(creds, footer, apiFilename);

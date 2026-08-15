@@ -39,11 +39,14 @@ npm start          # 或 node server.js
 | 变量 | 默认值 | 说明 |
 |---|---|---|
 | `PORT` | `8085` | 监听端口（占用自动 +1） |
-| `WORK_DIR` | `D:\music` | 工作目录（含 uploads/output/failed） |
+| `WORK_DIR` | 项目所在目录 | 工作目录（含 uploads/output/failed），可改到任意位置 |
 | `FFMPEG_PATH` | 内置路径 | ffmpeg.exe 完整路径 |
 | `MAX_PARALLEL` | `1` | 同时转换任务数 |
 | `MP3_BITRATE` | `192k` | 输出码率 |
 | `QQ_COOKIE_PATH` | `工作目录/QQ音乐_登录cookie.txt` | QQ音乐登录 cookie 文件路径 |
+
+> 工作目录默认就是**项目克隆所在目录**（server.js 所在处），数据写入其下的 `uploads/`、`output/`、`failed/`。
+> 想换位置就设 `WORK_DIR`，例如 Windows：`set WORK_DIR=E:\audio`，Linux/macOS：`export WORK_DIR=/home/me/audio`。
 
 ## 🔑 QQ音乐新版加密（musicex）需要登录凭据
 
@@ -52,7 +55,7 @@ QQ音乐 2023 年后会员下载为「专属格式」（musicex），密钥不�
 
 1. 浏览器登录 https://y.qq.com → F12 → Application → Cookies → `https://y.qq.com`
 2. 复制 `uin` 与 `psrf_qqmusic_key`（或 `qm_keyst` / `qqmusic_key`）的值
-3. 保存为 `D:\music\QQ音乐_登录cookie.txt`：
+3. 保存为**工作目录**下的 `QQ音乐_登录cookie.txt`（默认即项目目录，页面顶部会提示实际路径）：
    ```
    uin=1234567890; psrf_qqmusic_key=xxxxx;
    ```

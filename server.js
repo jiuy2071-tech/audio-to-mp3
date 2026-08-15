@@ -1,12 +1,12 @@
 'use strict';
 /**
  * 音频批量转 MP3 工具 - 服务端
- * 零依赖 Node.js 实现：Web 上传 -> 队列 -> ffmpeg 转 MP3 -> D:\music\output
+ * 零依赖 Node.js 实现：Web 上传 -> 队列 -> ffmpeg 转 MP3 -> 工作目录/output
  *
- * 启动：node D:\music\server.js
+ * 启动：node server.js
  * 环境变量（可选）：
  *   PORT       监听端口（默认 8085，占用则自动 +1）
- *   WORK_DIR   工作目录（默认 D:\music）
+ *   WORK_DIR   工作目录（默认 = 项目所在目录，即 server.js 所在处；数据写入其下 uploads/output/failed）
  *   FFMPEG_PATH ffmpeg 可执行文件路径
  */
 const http = require('http');
@@ -18,7 +18,8 @@ const crypto = require('crypto');
 const qq = require(path.join(__dirname, 'decrypt-qq.js'));
 
 // ---------- 配置 ----------
-const WORK = process.env.WORK_DIR || 'D:\\music';
+// 工作目录默认 = 项目所在目录（克隆到哪就用哪），可用 WORK_DIR 环境变量覆盖
+const WORK = process.env.WORK_DIR || __dirname;
 const UPLOADS = path.join(WORK, 'uploads');   // 原始上传文件
 const OUTPUT = path.join(WORK, 'output');     // 转换后的 MP3
 const FAILED = path.join(WORK, 'failed');     // 失败文件的错误日志

@@ -67,7 +67,7 @@
   </table>
   <div class="empty" id="empty">暂无任务，拖拽文件开始转换</div>
 
-  <footer>转换完成后的 MP3 保存在 <b>D:\music\output</b>；原始文件保留在 D:\music\uploads；失败原因记录在 D:\music\failed。</footer>
+  <footer id="footer">加载中…</footer>
 </div>
 
 <script>
@@ -89,6 +89,8 @@ async function refreshMeta() {
       qq.style.display = 'block';
       qq.innerHTML = '⚠️ 未检测到 QQ音乐登录凭据 —— 新版加密文件（mgg/mflac）转换需要，见 README';
     }
+    $('#footer').innerHTML = '工作目录 <b>' + info.work + '</b> · 转换后的 MP3 保存在 <b>' + info.output +
+      '</b> · 原始文件保留在 ' + info.uploads + ' · 失败原因记录在 ' + info.failed;
   } catch (e) { /* ignore */ }
 }
 
