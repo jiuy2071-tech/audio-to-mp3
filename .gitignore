@@ -1,0 +1,14 @@
+# ===== 数据目录（上传/输出/失败日志）=====
+uploads/
+output/
+failed/
+
+# ===== 运行时文件 =====
+server.port
+*.log
+
+# ===== 凭据 —— 绝不可提交！=====
+QQ音乐_登录cookie.txt
+
+# ===== Node =====
+node_modules/

@@ -1,0 +1,25 @@
+{
+  "name": "audio-to-mp3",
+  "version": "1.1.0",
+  "description": "网页版音频批量转 MP3 工具：支持普通音频与 QQ音乐(mgg/mflac/qmc)、酷狗KGM、网易NCM 等加密格式自动解密转换，零第三方依赖",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "mp3",
+    "audio",
+    "converter",
+    "batch",
+    "qqmusic",
+    "qmc",
+    "mgg",
+    "mflac",
+    "ffmpeg",
+    "web"
+  ],
+  "license": "MIT"
+}

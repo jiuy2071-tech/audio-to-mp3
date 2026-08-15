@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>音频批量转 MP3 工具</title>
+<style>
+  :root { --ok:#16a34a; --run:#2563eb; --err:#dc2626; --que:#64748b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; background:#f1f5f9; color:#0f172a; }
+  .wrap { max-width:960px; margin:0 auto; padding:24px 16px 60px; }
+  header { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+  h1 { font-size:22px; margin:0; }
+  .meta { font-size:12px; color:#475569; }
+  .meta b { color:#0f172a; }
+  .drop { margin-top:16px; border:2px dashed #94a3b8; border-radius:12px; background:#fff;
+          padding:36px 16px; text-align:center; cursor:pointer; transition:.15s; }
+  .drop.hover { border-color:#2563eb; background:#eff6ff; }
+  .drop .big { font-size:16px; color:#334155; }
+  .drop .sub { font-size:12px; color:#64748b; margin-top:6px; }
+  .toolbar { margin-top:14px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .btn { border:1px solid #cbd5e1; background:#fff; border-radius:8px; padding:7px 14px; font-size:13px;
+         cursor:pointer; color:#0f172a; }
+  .btn:hover { background:#f8fafc; }
+  .btn.primary { background:#2563eb; border-color:#2563eb; color:#fff; }
+  .stats { margin-left:auto; font-size:13px; color:#475569; }
+  .stats b { color:#0f172a; }
+  table { width:100%; margin-top:14px; border-collapse:collapse; background:#fff; border-radius:10px; overflow:hidden; }
+  th, td { padding:10px 12px; text-align:left; font-size:13px; border-bottom:1px solid #e2e8f0; word-break:break-all; }
+  th { background:#f8fafc; color:#475569; font-weight:600; }
+  tr:last-child td { border-bottom:none; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; color:#fff; white-space:nowrap; }
+  .b-done { background:var(--ok); } .b-converting { background:var(--run); }
+  .b-failed { background:var(--err); } .b-queued { background:var(--que); }
+  .op a { color:#2563eb; text-decoration:none; margin-right:10px; }
+  .op a:hover { text-decoration:underline; }
+  .err { color:#dc2626; font-size:12px; max-width:420px; }
+  .empty { color:#94a3b8; text-align:center; padding:24px; }
+  footer { margin-top:20px; font-size:12px; color:#94a3b8; }
+  input[type=file] { display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎵 音频批量转 MP3 工具</h1>
+    <div class="meta" id="meta">加载中…</div>
+  <div class="meta" id="qq" style="display:none"></div>
+  </header>
+
+  <div class="drop" id="drop">
+    <div class="big">📂 拖拽音频文件到此处，或 <u>点击选择文件</u></div>
+    <div class="sub">支持批量多选：OGG / WAV / FLAC / M4A / AAC / WMA / 酷狗KGM / 网易NCM / QQ音乐加密(mgg/mflac/qmc) 等，自动转换为本地可播放的 MP3（192kbps）</div>
+    <input type="file" id="file" multiple>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn primary" id="btnPick">选择文件</button>
+    <button class="btn" id="btnOpen">📁 打开输出目录</button>
+    <button class="btn" id="btnClear">清空列表</button>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <table>
+    <thead><tr><th style="width:44%">文件名</th><th style="width:18%">状态</th><th style="width:38%">操作 / 详情</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="empty" id="empty">暂无任务，拖拽文件开始转换</div>
+
+  <footer>转换完成后的 MP3 保存在 <b>D:\music\output</b>；原始文件保留在 D:\music\uploads；失败原因记录在 D:\music\failed。</footer>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const drop = $('#drop'), fileInput = $('#file');
+let lastJobs = [];   // 最近一次拉取的任务列表
+
+async function refreshMeta() {
+  try {
+    const r = await fetch('/api/info');
+    const info = await r.json();
+    $('#meta').innerHTML = '工作目录 <b>' + info.work + '</b> · ' + info.ffmpegVersion;
+    const cookie = info.qqCookie || info.qqCookieDesktop;
+    const qq = $('#qq');
+    if (cookie) {
+      qq.style.display = 'block';
+      qq.innerHTML = '✅ 已检测到 QQ音乐登录凭据：' + cookie;
+    } else {
+      qq.style.display = 'block';
+      qq.innerHTML = '⚠️ 未检测到 QQ音乐登录凭据 —— 新版加密文件（mgg/mflac）转换需要，见 README';
+    }
+  } catch (e) { /* ignore */ }
+}
+
+function badge(status) {
+  const map = { done:'已完成', converting:'转换中…', queued:'排队中', failed:'失败' };
+  return '<span class="badge b-' + status + '">' + (map[status] || status) + '</span>';
+}
+
+function fmtSize(bytes) {
+  if (!bytes) return '';
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / 1048576).toFixed(1) + ' MB';
+}
+
+function render(jobs) {
+  const rows = $('#rows'), empty = $('#empty');
+  lastJobs = jobs;
+  if (!jobs.length) { rows.innerHTML = ''; empty.style.display = 'block'; }
+  else {
+    empty.style.display = 'none';
+    rows.innerHTML = jobs.map(j => {
+      let op = '<span style="color:#94a3b8">等待转换</span>';
+      if (j.status === 'done')
+        op = '<a href="/api/download?id=' + encodeURIComponent(j.id) + '">⬇ 下载 MP3</a>' +
+             '<a href="/api/dl?name=' + encodeURIComponent(j.outputName) + '">直接下载</a>';
+      else if (j.status === 'failed')
+        op = '<span class="err">' + (j.error || '转换失败').replace(/</g,'&lt;') + '</span>';
+      return '<tr><td>' + j.name.replace(/</g,'&lt;') + ' <span style="color:#94a3b8;font-size:12px">' + fmtSize(j.size) + '</span></td>' +
+             '<td>' + badge(j.status) + '</td><td class="op">' + op + '</td></tr>';
+    }).join('');
+  }
+  const n = jobs.length,
+        d = jobs.filter(j => j.status === 'done').length,
+        f = jobs.filter(j => j.status === 'failed').length;
+  $('#stats').innerHTML = '共 <b>' + n + '</b> 个 · 成功 <b style="color:#16a34a">' + d + '</b> · 失败 <b style="color:#dc2626">' + f + '</b>';
+}
+
+async function poll() {
+  try {
+    const r = await fetch('/api/jobs');
+    const jobs = await r.json();
+    render(jobs);
+  } catch (e) { /* server 重启等场景容错 */ }
+}
+setInterval(poll, 800);
+
+async function uploadFiles(fileList) {
+  // 关键：先同步快照成数组！FileList 是"活"的——
+  // 拖拽事件结束后 dataTransfer.files 会被清空，文件选择框的 value='' 也会清空它，
+  // 如果直接遍历 FileList，异步 await 挂起后剩下的文件就丢了（只上传第一个）。
+  const files = Array.from(fileList);
+  for (const f of files) {
+    try {
+      const name = encodeURIComponent(f.name);
+      await fetch('/api/upload?name=' + name, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: f,
+      });
+    } catch (e) {
+      console.error('上传失败:', f.name, e);
+    }
+  }
+  poll();
+}
+
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('hover'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('hover'));
+drop.addEventListener('drop', e => {
+  e.preventDefault(); drop.classList.remove('hover');
+  if (e.dataTransfer.files.length) uploadFiles(e.dataTransfer.files);
+});
+drop.addEventListener('click', () => fileInput.click());
+$('#btnPick').addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', () => { if (fileInput.files.length) uploadFiles(fileInput.files); fileInput.value = ''; });
+$('#btnOpen').addEventListener('click', () => fetch('/api/open-output', { method: 'POST' }));
+$('#btnClear').addEventListener('click', async () => {
+  await fetch('/api/clear-finished', { method: 'POST' });
+  poll();
+});
+
+refreshMeta();
+poll();
+</script>
+</body>
+</html>
